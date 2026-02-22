@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retícula Studio v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #0c0c0c;
+  --panel: #111;
+  --border: #222;
+  --border2: #2c2c2c;
+  --text: #d8d8d8;
+  --muted: #484848;
+  --accent: #e84000;
+  --pw: 252px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100vh; overflow:hidden; }
+
+body {
+  font-family: 'DM Mono', monospace;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+
+/* HEADER */
+header {
+  height: 40px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.logo em { color: var(--accent); font-style: normal; }
+.logo sub { font-size: 7px; color: var(--muted); }
+
+.hsep { width:1px; height:18px; background:var(--border); margin:0 4px; }
+
+.hbtn {
+  font-family: inherit; font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; border: 1px solid transparent;
+  background: transparent; color: var(--muted);
+  padding: 4px 10px; cursor: pointer; transition: all 0.12s;
+}
+.hbtn:hover { color: var(--text); border-color: var(--border2); }
+.hbtn.danger:hover { color: var(--accent); border-color: var(--accent); }
+.hbtn.primary { border-color: var(--border2); color: var(--text); }
+.hbtn.primary:hover { background: var(--text); color: #000; }
+
+.presets { display:flex; gap:4px; align-items:center; }
+.pbtn {
+  font-family:inherit; font-size:8px; letter-spacing:0.08em;
+  text-transform:uppercase; border:1px solid var(--border);
+  background:transparent; color:var(--muted);
+  padding:3px 8px; cursor:pointer; transition:all 0.12s;
+}
+.pbtn:hover { color:var(--text); border-color:var(--muted); }
+.pbtn.on { color:var(--accent); border-color:var(--accent); }
+
+.hright { margin-left:auto; display:flex; gap:5px; align-items:center; }
+
+.exp-wrap { position:relative; }
+.exp-menu {
+  position:absolute; top:calc(100% + 4px); right:0;
+  background:var(--panel); border:1px solid var(--border2);
+  z-index:999; display:none; min-width:100px;
+}
+.exp-menu.open { display:block; }
+.exp-opt {
+  font-family:inherit; font-size:9px; letter-spacing:0.1em;
+  text-transform:uppercase; background:none; border:none;
+  color:var(--muted); padding:8px 14px; width:100%;
+  text-align:left; cursor:pointer; border-bottom:1px solid var(--border);
+  transition:all 0.1s;
+}
+.exp-opt:last-child { border-bottom:none; }
+.exp-opt:hover { color:var(--text); background:rgba(255,255,255,0.03); }
+
+/* WORKSPACE */
+.workspace { flex:1; display:flex; overflow:hidden; }
+
+/* LEFT */
+.panelL {
+  width:var(--pw); background:var(--panel);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column; flex-shrink:0;
+}
+
+.plabel {
+  font-size:8px; letter-spacing:0.2em; text-transform:uppercase;
+  color:var(--muted); padding:9px 12px 7px;
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid var(--border);
+}
+.plabel-btn {
+  font-family:inherit; font-size:14px; background:none;
+  border:none; color:var(--muted); cursor:pointer;
+  transition:color 0.12s; padding:0 2px; line-height:1;
+}
+.plabel-btn:hover { color:var(--accent); }
+
+.layers-scroll { overflow-y:auto; flex:1; }
+.layers-scroll::-webkit-scrollbar { width:2px; }
+.layers-scroll::-webkit-scrollbar-thumb { background:var(--border2); }
+
+.litem {
+  display:flex; align-items:center; gap:6px;
+  padding:5px 10px; cursor:default;
+  border:1px solid transparent; transition:background 0.1s, border-color 0.1s;
+  user-select:none;
+}
+.litem:hover { background:rgba(255,255,255,0.025); }
+.litem.active { background:rgba(255,255,255,0.04); border-color:var(--border2); }
+.litem.dragging { opacity:0.3; cursor:grabbing; }
+.litem.drag-over { border-color:var(--accent) !important; background:rgba(232,64,0,0.07) !important; }
+.drag-handle { color:var(--muted); font-size:8px; cursor:grab; flex-shrink:0; padding:0 1px; line-height:1; }
+
+.lbadge {
+  font-size:7px; letter-spacing:0.06em; text-transform:uppercase;
+  padding:1px 5px; flex-shrink:0; border:1px solid;
+}
+.lbadge.ret { color:var(--accent); border-color:rgba(232,64,0,0.35); }
+.lbadge.shp { color:#aaa; border-color:rgba(170,170,170,0.25); }
+
+.lthumb { width:18px; height:18px; border-radius:1px; flex-shrink:0; border:1px solid rgba(255,255,255,0.06); }
+.lname { font-size:9px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lctrls { display:flex; gap:3px; }
+.lbtn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:10px; padding:2px; transition:color 0.1s; }
+.lbtn:hover { color:var(--text); }
+.lbtn.off { opacity:0.2; }
+
+.add-section {
+  padding:10px; display:flex; flex-direction:column;
+  gap:5px; border-top:1px solid var(--border); flex-shrink:0;
+}
+.abtn {
+  font-family:inherit; font-size:8px; letter-spacing:0.12em;
+  text-transform:uppercase; border:1px solid var(--border2);
+  background:transparent; color:var(--muted);
+  padding:6px 10px; cursor:pointer; transition:all 0.12s; text-align:left;
+}
+.abtn:hover { color:var(--text); border-color:var(--muted); }
+
+/* CANVAS */
+.canvas-area {
+  flex:1; background:#080808; display:flex;
+  align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+}
+.cgrid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.018) 1px,transparent 1px);
+  background-size:32px 32px; pointer-events:none; display:none;
+}
+#cvs {
+  position:relative; z-index:1; cursor:crosshair;
+  box-shadow:0 0 0 1px var(--border),0 24px 80px rgba(0,0,0,0.7);
+}
+.chud {
+  position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
+  display:flex; gap:20px; z-index:2; pointer-events:none;
+}
+.huditem { font-size:8px; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); }
+
+/* RIGHT */
+.panelR {
+  width:var(--pw); background:var(--panel);
+  border-left:1px solid var(--border);
+  display:flex; flex-direction:column; flex-shrink:0;
+  overflow-y:auto;
+}
+.panelR::-webkit-scrollbar { width:2px; }
+.panelR::-webkit-scrollbar-thumb { background:var(--border2); }
+
+.tabs { display:flex; border-bottom:1px solid var(--border); flex-shrink:0; }
+.tab {
+  flex:1; font-family:inherit; font-size:8px; letter-spacing:0.1em;
+  text-transform:uppercase; background:none; border:none; color:var(--muted);
+  padding:9px 4px; cursor:pointer; border-bottom:1px solid transparent;
+  margin-bottom:-1px; transition:all 0.12s;
+}
+.tab.active { color:var(--text); border-bottom-color:var(--accent); }
+.tab:hover { color:var(--text); }
+.tabpanel { display:none; }
+.tabpanel.active { display:block; }
+
+/* CONTROLS */
+.cgroup { padding:10px 12px; border-bottom:1px solid var(--border); }
+.crow { display:flex; align-items:center; gap:6px; margin-bottom:9px; }
+.crow:last-child { margin-bottom:0; }
+.cname { font-size:8px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); width:64px; flex-shrink:0; }
+.cval { font-size:8px; color:var(--muted); min-width:26px; text-align:right; flex-shrink:0; }
+.slwrap { flex:1; }
+
+input[type=range] {
+  -webkit-appearance:none; width:100%; height:1px;
+  background:var(--border2); outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:7px; height:7px;
+  border-radius:50%; background:var(--text); cursor:pointer;
+  transition:background 0.1s,transform 0.1s;
+}
+input[type=range]::-webkit-slider-thumb:hover { background:var(--accent); transform:scale(1.4); }
+
+.cselect {
+  font-family:inherit; font-size:8px; letter-spacing:0.07em;
+  text-transform:uppercase; background:transparent;
+  border:1px solid var(--border2); color:var(--text);
+  padding:4px 6px; cursor:pointer; outline:none; appearance:none; width:100%;
+}
+.cselect option { background:#161616; }
+
+/* PATTERN TYPE GRID — manga style thumbnails */
+.ptype-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:8px 12px;
+}
+.ptbtn {
+  font-family:inherit; font-size:7px; letter-spacing:0.06em;
+  text-transform:uppercase; border:1px solid var(--border2);
+  background:transparent; color:var(--muted);
+  padding:0; cursor:pointer; transition:all 0.12s;
+  aspect-ratio:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:4px;
+  overflow:hidden; position:relative;
+}
+.ptbtn canvas { width:100%; height:100%; position:absolute; inset:0; }
+.ptbtn .ptlabel {
+  position:absolute; bottom:0; left:0; right:0;
+  font-size:6px; letter-spacing:0.08em; text-transform:uppercase;
+  background:rgba(0,0,0,0.75); color:var(--muted);
+  padding:2px 4px; text-align:center;
+}
+.ptbtn:hover .ptlabel { color:var(--text); }
+.ptbtn:hover { border-color:var(--text); }
+.ptbtn.active { border-color:var(--accent); }
+.ptbtn.active .ptlabel { color:var(--accent); }
+
+/* SHAPE TYPE GRID */
+.stype-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:8px 12px;
+}
+.stbtn {
+  font-family:inherit; font-size:7px; letter-spacing:0.06em;
+  text-transform:uppercase; border:1px solid var(--border2);
+  background:transparent; color:var(--muted);
+  padding:6px 4px; cursor:pointer; transition:all 0.12s; text-align:center;
+}
+.stbtn:hover { border-color:var(--text); color:var(--text); }
+.stbtn.active { border-color:var(--accent); color:var(--accent); background:rgba(232,64,0,0.06); }
+
+/* COLORS */
+.colorstrip {
+  display:flex; gap:5px; padding:7px 12px;
+  flex-wrap:wrap; border-bottom:1px solid var(--border); align-items:center;
+}
+.swatch {
+  width:16px; height:16px; border-radius:2px; cursor:pointer;
+  transition:transform 0.1s; border:1px solid rgba(255,255,255,0.07); flex-shrink:0;
+}
+.swatch:hover { transform:scale(1.15); }
+.swatch.on { outline:1.5px solid var(--text); outline-offset:2px; }
+
+/* NO SEL */
+.nosel { padding:20px 12px; font-size:8px; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; line-height:2; }
+
+/* STATUS */
+.statusbar {
+  height:22px; background:var(--panel); border-top:1px solid var(--border);
+  display:flex; align-items:center; padding:0 14px; gap:20px; flex-shrink:0;
+}
+.stitem { font-size:8px; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+.stitem span { color:#383838; }
+
+/* NOTIFY */
+.notify {
+  position:fixed; bottom:34px; left:50%;
+  transform:translateX(-50%) translateY(6px);
+  background:var(--text); color:#000;
+  font-size:8px; letter-spacing:0.15em; text-transform:uppercase;
+  padding:5px 16px; opacity:0; transition:all 0.2s;
+  pointer-events:none; z-index:9999;
+}
+.notify.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Retícula<em>.</em>Studio <sub>v3</sub></div>
+  <div class="hsep"></div>
+  <button class="hbtn danger" onclick="clearAll()">Clear</button>
+  <button class="hbtn" onclick="resetAll()">Reset</button>
+  <div class="hsep"></div>
+  <div class="presets">
+    <span style="font-size:7px;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-right:4px">Preset</span>
+    <button class="pbtn" onclick="applyPreset('manga',this)">Mangá</button>
+    <button class="pbtn" onclick="applyPreset('editorial',this)">Editorial</button>
+    <button class="pbtn" onclick="applyPreset('groovy',this)">Groovy</button>
+    <button class="pbtn" onclick="applyPreset('minimal',this)">Minimal</button>
+    <button class="pbtn" onclick="applyPreset('screen',this)">Screen</button>
+  </div>
+  <div class="hright">
+    <button class="hbtn" onclick="toggleGrid()">Grid</button>
+    <button class="hbtn" onclick="cycleBg()">Bg</button>
+    <button class="hbtn" onclick="shuffle()">Shuffle</button>
+    <div class="exp-wrap">
+      <button class="hbtn primary" onclick="toggleExp(event)">Export ▾</button>
+      <div class="exp-menu" id="expMenu">
+        <button class="exp-opt" onclick="doExport('png')">PNG</button>
+        <button class="exp-opt" onclick="doExport('jpg')">JPG</button>
+        <button class="exp-opt" onclick="doExport('svg')">SVG</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- LEFT -->
+  <div class="panelL">
+    <div class="plabel">
+      Layers
+      <span style="display:flex;gap:4px">
+        <button class="plabel-btn" onclick="addLayer('reticula')" title="Retícula">◉</button>
+        <button class="plabel-btn" onclick="addLayer('shape')" title="Shape">○</button>
+      </span>
+    </div>
+    <div class="layers-scroll" id="layersList"></div>
+    <div class="add-section">
+      <button class="abtn" onclick="addLayer('reticula')">+ Retícula</button>
+      <button class="abtn" onclick="addLayer('shape')">+ Shape</button>
+      <button class="abtn" onclick="loadReference()" style="color:#888;border-color:rgba(255,255,255,0.1)">↺ Load Reference</button>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-area">
+    <div class="cgrid" id="cgrid"></div>
+    <canvas id="cvs" width="560" height="700"></canvas>
+    <div class="chud">
+      <span class="huditem" id="hudZoom">100%</span>
+      <span class="huditem" id="hudLayers">0 layers</span>
+      <span class="huditem">560 × 700</span>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panelR" id="panelR">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('layer',this)">Layer</button>
+      <button class="tab" onclick="switchTab('pattern',this)">Pattern</button>
+      <button class="tab" onclick="switchTab('global',this)">Global</button>
+    </div>
+
+    <div class="tabpanel active" id="tab-layer">
+      <div class="nosel" id="nosel">Select a layer</div>
+      <div id="layerCtrl" style="display:none"></div>
+    </div>
+
+    <div class="tabpanel" id="tab-pattern">
+      <!-- Pattern types with previews -->
+      <div class="plabel" style="border-bottom:none;padding-bottom:4px">Retícula Type</div>
+      <div class="ptype-grid" id="ptypeGrid"></div>
+
+      <div class="cgroup">
+        <div class="crow">
+          <div class="cname">Density</div>
+          <div class="slwrap"><input type="range" min="2" max="60" value="18"
+            oninput="setPatGlobal('density',+this.value);this.nextSibling.textContent=this.value+'px'"></div>
+          <div class="cval">18px</div>
+        </div>
+        <div class="crow">
+          <div class="cname">Size</div>
+          <div class="slwrap"><input type="range" min="5" max="95" value="45"
+            oninput="setPatGlobal('size',+this.value);this.nextSibling.textContent=this.value+'%'"></div>
+          <div class="cval">45%</div>
+        </div>
+        <div class="crow">
+          <div class="cname">Angle</div>
+          <div class="slwrap"><input type="range" min="0" max="90" value="0"
+            oninput="setPatGlobal('angle',+this.value);this.nextSibling.textContent=this.value+'°'"></div>
+          <div class="cval">0°</div>
+        </div>
+        <div class="crow">
+          <div class="cname">Offset</div>
+          <div class="slwrap"><input type="range" min="0" max="100" value="50"
+            oninput="setPatGlobal('offset',+this.value);this.nextSibling.textContent=this.value+'%'"></div>
+          <div class="cval">50%</div>
+        </div>
+        <div class="crow">
+          <div class="cname">Jitter</div>
+          <div class="slwrap"><input type="range" min="0" max="50" value="0"
+            oninput="setPatGlobal('jitter',+this.value);this.nextSibling.textContent=this.value"></div>
+          <div class="cval">0</div>
+        </div>
+      </div>
+
+      <!-- Gradient Halftone -->
+      <div class="plabel" style="border-top:1px solid var(--border);border-bottom:none;padding-bottom:4px">Gradient Halftone</div>
+      <div class="cgroup">
+        <div class="crow">
+          <div class="cname">Direction</div>
+          <div class="slwrap" style="flex:1">
+            <select class="cselect" onchange="setPatGlobal('gradDir',this.value)">
+              <option value="none">None</option>
+              <option value="horizontal">Horizontal</option>
+              <option value="vertical">Vertical</option>
+              <option value="radial">Radial</option>
+              <option value="diagonal">Diagonal</option>
+            </select>
+          </div>
+        </div>
+        <div class="crow">
+          <div class="cname">Min Size</div>
+          <div class="slwrap"><input type="range" min="0" max="80" value="5"
+            oninput="setPatGlobal('gradMin',+this.value);this.nextSibling.textContent=this.value+'%'"></div>
+          <div class="cval">5%</div>
+        </div>
+        <div class="crow">
+          <div class="cname">Max Size</div>
+          <div class="slwrap"><input type="range" min="20" max="100" value="85"
+            oninput="setPatGlobal('gradMax',+this.value);this.nextSibling.textContent=this.value+'%'"></div>
+          <div class="cval">85%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="tab-global">
+      <div class="cgroup">
+        <div class="crow">
+          <div class="cname">Zoom</div>
+          <div class="slwrap"><input type="range" min="25" max="200" value="100"
+            oninput="setZoom(+this.value);this.nextSibling.textContent=this.value+'%'"></div>
+          <div class="cval">100%</div>
+        </div>
+        <div class="crow">
+          <div class="cname">Master Op</div>
+          <div class="slwrap"><input type="range" min="5" max="100" value="100"
+            oninput="S.globalOp=this.value/100;render();this.nextSibling.textContent=this.value"></div>
+          <div class="cval">100</div>
+        </div>
+      </div>
+      <div class="plabel" style="border-bottom:none;padding-bottom:4px">Background</div>
+      <div class="colorstrip" id="bgstrip">
+        <div class="swatch on" style="background:#FFF5F2" onclick="setBg('#FFF5F2',this)"></div>
+        <div class="swatch" style="background:#F5BABB" onclick="setBg('#F5BABB',this)"></div>
+        <div class="swatch" style="background:#568F87" onclick="setBg('#568F87',this)"></div>
+        <div class="swatch" style="background:#064232" onclick="setBg('#064232',this)"></div>
+        <div class="swatch" style="background:#FFFFFF;border:1px solid #ccc" onclick="setBg('#FFFFFF',this)"></div>
+        <div class="swatch" style="background:#000000" onclick="setBg('#000000',this)"></div>
+        <div class="swatch" style="background:#f0f0f0;border:1px solid #ccc" onclick="setBg('#f0f0f0',this)"></div>
+        <div class="swatch" style="background:#0c0c0c" onclick="setBg('#0c0c0c',this)"></div>
+        <div class="swatch" style="background:transparent;background-image:repeating-conic-gradient(#aaa 0% 25%,#ccc 0% 50%);background-size:8px 8px" onclick="setBg('transparent',this)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="statusbar">
+  <div class="stitem">Layers: <span id="stLayers">0</span></div>
+  <div class="stitem">Active: <span id="stActive">—</span></div>
+  <div class="stitem">Pattern: <span id="stPat">dot</span></div>
+  <div class="stitem">Cmd+Z <span>undo</span></div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// PATTERN DEFINITIONS — manga/screen printing style
+// ══════════════════════════════════════════════
+const PATTERNS = {
+  // ── DOTS ──
+  dot: {
+    label: 'Dot',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle, jitter, seed } = cfg;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += spacing) {
+          const rowOffset = (Math.round(row / spacing) % 2 === 0) ? 0 : spacing * cfg.offset * 0.01;
+          for (let col = -spacing; col < W + spacing*2; col += spacing) {
+            const jx = jitter ? (rand(col*7+row*3+seed)-0.5)*jitter*0.4 : 0;
+            const jy = jitter ? (rand(col*3+row*7+seed*1.3)-0.5)*jitter*0.4 : 0;
+            const r = gradR(col+rowOffset, row, W, H, dotR, cfg);
+            if (r <= 0.1) continue;
+            ctx.beginPath();
+            ctx.arc(col+rowOffset+jx, row+jy, r, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      });
+    }
+  },
+
+  // ── DOT GRID (hexagonal) ──
+  dothex: {
+    label: 'Hex Dot',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle, jitter, seed } = cfg;
+      const hSpacing = spacing;
+      const vSpacing = spacing * 0.866;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += vSpacing) {
+          const rowIdx = Math.round(row / vSpacing);
+          const xOff = (rowIdx % 2 === 0) ? 0 : hSpacing * 0.5;
+          for (let col = -spacing+xOff; col < W + spacing*2; col += hSpacing) {
+            const jx = jitter ? (rand(col*7+row*3+seed)-0.5)*jitter*0.4 : 0;
+            const jy = jitter ? (rand(col*3+row*7+seed)-0.5)*jitter*0.4 : 0;
+            const r = gradR(col, row, W, H, dotR, cfg);
+            if (r <= 0.1) continue;
+            ctx.beginPath();
+            ctx.arc(col+jx, row+jy, r, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      });
+    }
+  },
+
+  // ── LINES (uniform parallel — classic manga screen tone) ──
+  line: {
+    label: 'Line',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      const lw = Math.max(0.3, spacing * dotR * 0.02);
+      ctx.lineWidth = lw;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let y = -spacing; y < H + spacing*2; y += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(-W, y);
+          ctx.lineTo(W*2, y);
+          ctx.stroke();
+        }
+      });
+    }
+  },
+
+  // ── CROSSHATCH ──
+  cross: {
+    label: 'Cross',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      const lw = Math.max(0.3, spacing * dotR * 0.018);
+      ctx.lineWidth = lw;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let y = -spacing; y < H + spacing*2; y += spacing) {
+          ctx.beginPath(); ctx.moveTo(-W,y); ctx.lineTo(W*2,y); ctx.stroke();
+        }
+        for (let x = -spacing; x < W + spacing*2; x += spacing) {
+          ctx.beginPath(); ctx.moveTo(x,-H); ctx.lineTo(x,H*2); ctx.stroke();
+        }
+      });
+    }
+  },
+
+  // ── DIAGONAL LINES (45°) — classic hachure ──
+  hachure: {
+    label: 'Hachure',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR } = cfg;
+      const lw = Math.max(0.3, spacing * dotR * 0.018);
+      ctx.lineWidth = lw;
+      const D = W + H;
+      for (let i = -D; i < D*2; i += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(i, -spacing);
+        ctx.lineTo(i + H + spacing, H + spacing);
+        ctx.stroke();
+      }
+    }
+  },
+
+  // ── SQUARE GRID ──
+  square: {
+    label: 'Square',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      const sz = Math.max(0.5, spacing * dotR * 0.019);
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += spacing) {
+          for (let col = -spacing; col < W + spacing*2; col += spacing) {
+            const r = gradR(col, row, W, H, dotR, cfg);
+            const s = Math.max(0.3, r * 1.2);
+            if (s < 0.3) continue;
+            ctx.fillRect(col - s, row - s, s*2, s*2);
+          }
+        }
+      });
+    }
+  },
+
+  // ── DIAMOND ──
+  diamond: {
+    label: 'Diamond',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += spacing) {
+          const rowOff = (Math.round(row/spacing)%2===0)?0:spacing*cfg.offset*0.01;
+          for (let col = -spacing; col < W + spacing*2; col += spacing) {
+            const r = gradR(col+rowOff, row, W, H, dotR, cfg);
+            if (r < 0.3) continue;
+            ctx.beginPath();
+            ctx.moveTo(col+rowOff, row-r);
+            ctx.lineTo(col+rowOff+r, row);
+            ctx.lineTo(col+rowOff, row+r);
+            ctx.lineTo(col+rowOff-r, row);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      });
+    }
+  },
+
+  // ── ELLIPSE (directional dots) ──
+  ellipse: {
+    label: 'Ellipse',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += spacing) {
+          const rowOff = (Math.round(row/spacing)%2===0)?0:spacing*cfg.offset*0.01;
+          for (let col = -spacing; col < W + spacing*2; col += spacing) {
+            const r = gradR(col+rowOff, row, W, H, dotR, cfg);
+            if (r < 0.3) continue;
+            ctx.beginPath();
+            ctx.ellipse(col+rowOff, row, r, r*0.55, 0, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      });
+    }
+  },
+
+  // ── BRICK / OFFSET LINES ──
+  brick: {
+    label: 'Brick',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      const lw = Math.max(0.4, spacing * dotR * 0.018);
+      const bh = spacing;
+      const bw = spacing * 1.8;
+      ctx.lineWidth = lw;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -bh; row < H + bh*2; row += bh) {
+          const rowIdx = Math.round(row/bh);
+          const xOff = (rowIdx%2===0)?0:bw*0.5;
+          ctx.beginPath(); ctx.moveTo(-bw,row); ctx.lineTo(W+bw,row); ctx.stroke();
+          for (let col = -bw+xOff; col < W + bw*2; col += bw) {
+            ctx.beginPath(); ctx.moveTo(col,row); ctx.lineTo(col,row+bh); ctx.stroke();
+          }
+        }
+      });
+    }
+  },
+
+  // ── CONCENTRIC CIRCLES (speed lines — manga) ──
+  concentric: {
+    label: 'Speed',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR } = cfg;
+      const lw = Math.max(0.3, spacing * dotR * 0.018);
+      ctx.lineWidth = lw;
+      const maxR = Math.sqrt(W*W+H*H);
+      const cx = W * (cfg.offset * 0.01);
+      const cy = H * 0.5;
+      for (let r = spacing; r < maxR + spacing; r += spacing) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI*2);
+        ctx.stroke();
+      }
+    }
+  },
+
+  // ── RADIAL LINES (emanating — manga action lines) ──
+  radial: {
+    label: 'Radial',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR } = cfg;
+      const lw = Math.max(0.3, spacing * dotR * 0.018);
+      ctx.lineWidth = lw;
+      const cx = W * 0.5, cy = H * 0.5;
+      const maxR = Math.sqrt(W*W+H*H);
+      const steps = Math.max(8, Math.round(360 / (spacing * 0.4)));
+      for (let i = 0; i < steps; i++) {
+        const a = (i/steps)*Math.PI*2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a)*maxR, cy + Math.sin(a)*maxR);
+        ctx.stroke();
+      }
+    }
+  },
+
+  // ── ZIGZAG ──
+  zigzag: {
+    label: 'Zigzag',
+    draw(ctx, W, H, cfg) {
+      const { spacing, dotR, angle } = cfg;
+      const lw = Math.max(0.3, spacing * dotR * 0.018);
+      ctx.lineWidth = lw;
+      const amp = spacing * 0.4;
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += spacing) {
+          ctx.beginPath();
+          for (let x = -spacing; x < W + spacing*2; x += spacing*0.5) {
+            const seg = Math.floor(x / (spacing*0.5));
+            const y = row + (seg%2===0 ? -amp : amp);
+            x === -spacing ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+          }
+          ctx.stroke();
+        }
+      });
+    }
+  },
+
+  // ── GRADIENT DOT (size varies with position — perfect halftone) ──
+  graddot: {
+    label: 'Grad·Dot',
+    draw(ctx, W, H, cfg) {
+      const { spacing, angle, seed, jitter } = cfg;
+      cfg.gradDir = cfg.gradDir || 'vertical';
+      applyAngle(ctx, W, H, angle, () => {
+        for (let row = -spacing; row < H + spacing*2; row += spacing) {
+          const rowOff = (Math.round(row/spacing)%2===0)?0:spacing*0.5;
+          for (let col = -spacing; col < W + spacing*2; col += spacing) {
+            const jx = jitter ? (rand(col*7+row*3+seed)-0.5)*jitter*0.3 : 0;
+            const jy = jitter ? (rand(col*3+row*7+seed)-0.5)*jitter*0.3 : 0;
+            const r = gradR(col+rowOff, row, W, H, 50, cfg, true);
+            if (r <= 0.2) continue;
+            ctx.beginPath();
+            ctx.arc(col+rowOff+jx, row+jy, r, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+      });
+    }
+  },
+
+  // ── GRADIENT LINE ──
+  gradline: {
+    label: 'Grad·Line',
+    draw(ctx, W, H, cfg) {
+      const { spacing, angle } = cfg;
+      cfg.gradDir = cfg.gradDir || 'horizontal';
+      applyAngle(ctx, W, H, angle, () => {
+        for (let y = -spacing; y < H + spacing*2; y += spacing) {
+          const t = getGradT(W*0.5, y, W, H, cfg.gradDir);
+          const lw = Math.max(0.2, spacing * lerp(cfg.gradMin||5, cfg.gradMax||90, t) * 0.01);
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          ctx.moveTo(-W, y);
+          ctx.lineTo(W*2, y);
+          ctx.stroke();
+        }
+      });
+    }
+  },
+};
+
+// ── HELPERS ──
+function applyAngle(ctx, W, H, angle, fn) {
+  ctx.save();
+  ctx.translate(W/2, H/2);
+  ctx.rotate(angle * Math.PI/180);
+  ctx.translate(-W/2, -H/2);
+  fn();
+  ctx.restore();
+}
+
+function gradR(x, y, W, H, baseSize, cfg, forceGrad=false) {
+  const dir = cfg.gradDir || 'none';
+  if (dir === 'none' && !forceGrad) return baseSize * cfg.spacing * 0.0095;
+  const t = getGradT(x, y, W, H, dir);
+  const minS = (cfg.gradMin||5) * cfg.spacing * 0.0095;
+  const maxS = (cfg.gradMax||90) * cfg.spacing * 0.0095;
+  return lerp(minS, maxS, t);
+}
+
+function getGradT(x, y, W, H, dir) {
+  if (dir === 'horizontal') return x / W;
+  if (dir === 'vertical') return y / H;
+  if (dir === 'radial') {
+    const dx = x - W/2, dy = y - H/2;
+    return Math.min(1, Math.sqrt(dx*dx+dy*dy) / (Math.max(W,H)*0.6));
+  }
+  if (dir === 'diagonal') return (x/W + y/H) * 0.5;
+  return 0.5;
+}
+
+function lerp(a,b,t) { return a + (b-a)*Math.max(0,Math.min(1,t)); }
+
+function rand(n) {
+  const x = Math.sin(n) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// ══════════════════════════════════════════════
+// SHAPE TYPES — from reference image
+// ══════════════════════════════════════════════
+const SHAPE_DEFS = {
+  circle:   { label: 'Circle' },
+  ellipse:  { label: 'Ellipse' },
+  rect:     { label: 'Rect' },
+  roundrect:{ label: 'Round Rect' },
+  wave:     { label: 'Wave' },
+  crescent: { label: 'Crescent' },
+  drop:     { label: 'Drop' },
+  arch:     { label: 'Arch' },
+};
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const S = {
+  layers: [], activeId: null, nextId: 1,
+  zoom: 1, globalOp: 1, bg: '#FFF5F2', showGrid: false,
+  history: [],
+  pat: {
+    type: 'dot', density: 18, size: 45, angle: 0, offset: 50,
+    jitter: 0, gradDir: 'none', gradMin: 5, gradMax: 85,
+  },
+};
+
+const COLORS = ['#FFF5F2','#F5BABB','#568F87','#064232','#FFFFFF','#000000','#f0f0f0','#0c0c0c','#e84000','#c8c8c8'];
+
+// ══════════════════════════════════════════════
+// CANVAS
+// ══════════════════════════════════════════════
+const cvs = document.getElementById('cvs');
+const ctx = cvs.getContext('2d');
+
+function render() {
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+
+  // BG
+  if (S.bg === 'transparent') {
+    for (let y=0;y<cvs.height;y+=12)
+      for (let x=0;x<cvs.width;x+=12) {
+        ctx.fillStyle = ((Math.floor(x/12)+Math.floor(y/12))%2===0)?'#d4d4d4':'#b8b8b8';
+        ctx.fillRect(x,y,12,12);
+      }
+  } else {
+    ctx.fillStyle = S.bg;
+    ctx.fillRect(0,0,cvs.width,cvs.height);
+  }
+
+  S.layers.filter(l=>l.visible).forEach(layer => {
+    ctx.save();
+    ctx.globalAlpha = layer.opacity * S.globalOp;
+    ctx.globalCompositeOperation = layer.blend;
+
+    if (layer.kind === 'shape') {
+      drawShape(layer);
+    } else {
+      drawReticulaLayer(layer);
+    }
+    ctx.restore();
+  });
+}
+
+// ── SHAPE DRAWING ──
+function drawShape(l) {
+  ctx.fillStyle = l.color;
+  ctx.strokeStyle = l.color;
+  const cx = cvs.width * l.x;
+  const cy = cvs.height * l.y;
+  const rx = l.rx;
+  const ry = l.ry;
+  const rr = l.roundness * Math.min(rx,ry) * 0.01;
+
+  ctx.beginPath();
+  if (l.shapeType === 'circle') {
+    const r = Math.min(rx,ry);
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+  } else if (l.shapeType === 'ellipse') {
+    ctx.ellipse(cx, cy, rx, ry, l.rotation*Math.PI/180, 0, Math.PI*2);
+  } else if (l.shapeType === 'rect') {
+    ctx.rect(cx-rx, cy-ry, rx*2, ry*2);
+  } else if (l.shapeType === 'roundrect') {
+    ctx.roundRect(cx-rx, cy-ry, rx*2, ry*2, rr);
+  } else if (l.shapeType === 'wave') {
+    // wavy / blob shape from reference
+    const pts = 64;
+    for (let i=0;i<=pts;i++) {
+      const a = (i/pts)*Math.PI*2;
+      const wave = 1 + Math.sin(a*3 + l.seed)*0.18 + Math.cos(a*2 - l.seed)*0.08;
+      const px = cx + Math.cos(a)*rx*wave;
+      const py = cy + Math.sin(a)*ry*wave;
+      i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+  } else if (l.shapeType === 'crescent') {
+    const r = Math.min(rx,ry);
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(cx+r*0.4, cy-r*0.15, r*0.78, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  } else if (l.shapeType === 'drop') {
+    // teardrop
+    ctx.moveTo(cx, cy-ry);
+    ctx.bezierCurveTo(cx+rx*0.7, cy-ry*0.3, cx+rx*0.7, cy+ry*0.6, cx, cy+ry*0.85);
+    ctx.bezierCurveTo(cx-rx*0.7, cy+ry*0.6, cx-rx*0.7, cy-ry*0.3, cx, cy-ry);
+  } else if (l.shapeType === 'arch') {
+    ctx.arc(cx, cy+ry*0.2, rx, Math.PI, 0, false);
+    ctx.lineTo(cx+rx, cy+ry);
+    ctx.lineTo(cx-rx, cy+ry);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// ── RETICULA LAYER ──
+function drawReticulaLayer(l) {
+  // 1. Draw shape as clip mask
+  ctx.save();
+  clipShape(l);
+
+  // 2. Draw pattern inside
+  const pat = l.pat || S.pat;
+  const cfg = buildCfg(pat, l);
+
+  ctx.fillStyle = l.color;
+  ctx.strokeStyle = l.color;
+
+  const def = PATTERNS[pat.type] || PATTERNS['dot'];
+  def.draw(ctx, cvs.width, cvs.height, cfg);
+
+  ctx.restore();
+}
+
+function clipShape(l) {
+  const cx = cvs.width * l.x;
+  const cy = cvs.height * l.y;
+  const rx = l.rx;
+  const ry = l.ry;
+
+  ctx.beginPath();
+  if (l.shapeType === 'circle') {
+    ctx.arc(cx, cy, Math.min(rx,ry), 0, Math.PI*2);
+  } else if (l.shapeType === 'ellipse') {
+    ctx.ellipse(cx, cy, rx, ry, (l.rotation||0)*Math.PI/180, 0, Math.PI*2);
+  } else if (l.shapeType === 'rect') {
+    ctx.rect(cx-rx, cy-ry, rx*2, ry*2);
+  } else if (l.shapeType === 'roundrect') {
+    const rr = (l.roundness||0) * Math.min(rx,ry) * 0.01;
+    ctx.roundRect(cx-rx, cy-ry, rx*2, ry*2, rr);
+  } else if (l.shapeType === 'wave') {
+    const pts = 64;
+    for (let i=0;i<=pts;i++) {
+      const a = (i/pts)*Math.PI*2;
+      const wave = 1 + Math.sin(a*3+l.seed)*0.18+Math.cos(a*2-l.seed)*0.08;
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*rx*wave, cy+Math.sin(a)*ry*wave)
+             : ctx.lineTo(cx+Math.cos(a)*rx*wave, cy+Math.sin(a)*ry*wave);
+    }
+  } else if (l.shapeType === 'drop') {
+    ctx.moveTo(cx, cy-ry);
+    ctx.bezierCurveTo(cx+rx*0.7, cy-ry*0.3, cx+rx*0.7, cy+ry*0.6, cx, cy+ry*0.85);
+    ctx.bezierCurveTo(cx-rx*0.7, cy+ry*0.6, cx-rx*0.7, cy-ry*0.3, cx, cy-ry);
+  } else if (l.shapeType === 'arch') {
+    ctx.arc(cx, cy+ry*0.2, rx, Math.PI, 0, false);
+    ctx.lineTo(cx+rx, cy+ry); ctx.lineTo(cx-rx, cy+ry);
+  } else {
+    ctx.rect(0, 0, cvs.width, cvs.height);
+  }
+  ctx.closePath();
+  ctx.clip();
+}
+
+function buildCfg(pat, layer) {
+  const spacing = pat.density || S.pat.density;
+  const dotR = (pat.size || S.pat.size);
+  const angle = pat.angle != null ? pat.angle : S.pat.angle;
+  const offset = pat.offset != null ? pat.offset : S.pat.offset;
+  const jitter = pat.jitter != null ? pat.jitter : S.pat.jitter;
+  const gradDir = pat.gradDir || S.pat.gradDir;
+  const gradMin = pat.gradMin != null ? pat.gradMin : S.pat.gradMin;
+  const gradMax = pat.gradMax != null ? pat.gradMax : S.pat.gradMax;
+
+  return {
+    spacing, dotR, angle, offset, jitter,
+    gradDir, gradMin, gradMax,
+    seed: layer.seed || 0,
+    W: cvs.width, H: cvs.height,
+  };
+}
+
+// ══════════════════════════════════════════════
+// PATTERN THUMBNAIL PREVIEWS
+// ══════════════════════════════════════════════
+function buildPatternGrid() {
+  const grid = document.getElementById('ptypeGrid');
+  grid.innerHTML = '';
+  Object.entries(PATTERNS).forEach(([key, def]) => {
+    const btn = document.createElement('button');
+    btn.className = 'ptbtn' + (S.pat.type===key?' active':'');
+    btn.onclick = () => {
+      S.pat.type = key;
+      document.querySelectorAll('.ptbtn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('stPat').textContent = key;
+      // also apply to active reticula layer
+      const l = S.layers.find(l=>l.id===S.activeId&&l.kind==='reticula');
+      if (l) { if(!l.pat) l.pat={}; l.pat.type=key; }
+      render();
+    };
+
+    // Mini canvas preview
+    const mc = document.createElement('canvas');
+    mc.width = 64; mc.height = 64;
+    const mc2d = mc.getContext('2d');
+    mc2d.fillStyle = '#1a1a1a';
+    mc2d.fillRect(0,0,64,64);
+    mc2d.fillStyle = '#888';
+    mc2d.strokeStyle = '#888';
+    const previewCfg = {
+      spacing: 8, dotR: 45, angle: 0, offset: 50, jitter: 0,
+      gradDir: key==='graddot'||key==='gradline'?'vertical':'none',
+      gradMin: 8, gradMax: 88, seed: 0, W: 64, H: 64,
+    };
+    try { def.draw(mc2d, 64, 64, previewCfg); } catch(e){}
+
+    const label = document.createElement('span');
+    label.className = 'ptlabel';
+    label.textContent = def.label;
+
+    btn.appendChild(mc);
+    btn.appendChild(label);
+    grid.appendChild(btn);
+  });
+}
+
+// ══════════════════════════════════════════════
+// LAYER MANAGEMENT
+// ══════════════════════════════════════════════
+function addLayer(kind) {
+  saveHistory();
+  const id = S.nextId++;
+  const seed = Math.random()*100;
+  const color = COLORS[Math.floor(Math.random()*COLORS.length)];
+
+  const shapes = Object.keys(SHAPE_DEFS);
+  const shapeType = shapes[Math.floor(Math.random()*shapes.length)];
+
+  const layer = {
+    id, kind, visible: true, seed,
+    name: kind==='reticula' ? `Retícula ${id}` : `Shape ${id}`,
+    shapeType,
+    x: 0.15 + Math.random()*0.7,
+    y: 0.15 + Math.random()*0.7,
+    rx: 60 + Math.random()*100,
+    ry: 60 + Math.random()*100,
+    rotation: 0,
+    roundness: 0,
+    opacity: kind==='reticula' ? 0.9 : 1,
+    color,
+    blend: 'normal',
+    pat: kind==='reticula' ? {
+      type: ['dot','line','hachure','graddot'][Math.floor(Math.random()*4)],
+      density: 10 + Math.random()*20,
+      size: 35 + Math.random()*40,
+      angle: Math.random()*90,
+      offset: 50, jitter: 0,
+      gradDir: 'none', gradMin: 5, gradMax: 85,
+    } : null,
+  };
+
+  S.layers.push(layer);
+  setActive(id);
+  rebuildUI();
+  render();
+  notify(`${kind==='reticula'?'Retícula':'Shape'} added`);
+}
+
+function removeLayer(id) {
+  saveHistory();
+  S.layers = S.layers.filter(l=>l.id!==id);
+  if (S.activeId===id) S.activeId=null;
+  rebuildUI(); render();
+}
+
+function toggleVis(id) {
+  const l = S.layers.find(l=>l.id===id);
+  if(l) l.visible=!l.visible;
+  rebuildUI(); render();
+}
+
+function duplicateLayer(id) {
+  saveHistory();
+  const l = S.layers.find(l=>l.id===id);
+  if(!l) return;
+  const copy = JSON.parse(JSON.stringify(l));
+  copy.id = S.nextId++;
+  copy.name += ' ×';
+  copy.seed = Math.random()*100;
+  copy.x = Math.min(0.9, copy.x+0.04);
+  copy.y = Math.min(0.9, copy.y+0.04);
+  S.layers.push(copy);
+  setActive(copy.id);
+  rebuildUI(); render();
+}
+
+function setActive(id) {
+  S.activeId = id;
+  rebuildUI();
+}
+
+// ══════════════════════════════════════════════
+// UI
+// ══════════════════════════════════════════════
+function rebuildUI() {
+  buildLayersList();
+  buildControls();
+  updateStatus();
+}
+
+// drag-reorder state
+let _dragId = null;
+
+function buildLayersList() {
+  const list = document.getElementById('layersList');
+  list.innerHTML = '';
+  // layers shown top-to-bottom = last in array at top (rendered last = on top)
+  [...S.layers].reverse().forEach(l => {
+    const el = document.createElement('div');
+    el.className = 'litem'+(l.id===S.activeId?' active':'');
+    el.dataset.id = l.id;
+    el.draggable = true;
+    el.onclick = ()=>setActive(l.id);
+
+    // ── drag handle ──
+    const handle = document.createElement('span');
+    handle.className = 'drag-handle';
+    handle.textContent = '⠿';
+    handle.title = 'Drag to reorder';
+
+    // ── drag events ──
+    el.addEventListener('dragstart', e => {
+      _dragId = l.id;
+      setTimeout(() => el.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      list.querySelectorAll('.litem').forEach(i=>i.classList.remove('drag-over'));
+      _dragId = null;
+    });
+    el.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      list.querySelectorAll('.litem').forEach(i=>i.classList.remove('drag-over'));
+      if (_dragId !== l.id) el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      if (_dragId === null || _dragId === l.id) return;
+      saveHistory();
+      // reorder in S.layers (which is bottom-to-top, list shows reversed)
+      const fromIdx = S.layers.findIndex(x=>x.id===_dragId);
+      const toIdx   = S.layers.findIndex(x=>x.id===l.id);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = S.layers.splice(fromIdx, 1);
+      S.layers.splice(toIdx, 0, moved);
+      rebuildUI();
+      render();
+    });
+
+    const badge = document.createElement('span');
+    badge.className = 'lbadge '+(l.kind==='reticula'?'ret':'shp');
+    badge.textContent = l.kind==='reticula'?'R':'S';
+
+    const thumb = document.createElement('div');
+    thumb.className = 'lthumb';
+    thumb.style.background = l.color;
+
+    const name = document.createElement('span');
+    name.className = 'lname';
+    name.textContent = l.name;
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'lctrls';
+
+    const vb = document.createElement('button');
+    vb.className = 'lbtn'+(l.visible?'':' off');
+    vb.textContent = '◉';
+    vb.onclick = e=>{e.stopPropagation();toggleVis(l.id);};
+
+    const db = document.createElement('button');
+    db.className = 'lbtn'; db.textContent = '⊞';
+    db.onclick = e=>{e.stopPropagation();duplicateLayer(l.id);};
+
+    const xb = document.createElement('button');
+    xb.className = 'lbtn'; xb.textContent = '×';
+    xb.onclick = e=>{e.stopPropagation();removeLayer(l.id);};
+
+    ctrls.append(vb,db,xb);
+    el.append(handle,badge,thumb,name,ctrls);
+    list.appendChild(el);
+  });
+
+  document.getElementById('stLayers').textContent = S.layers.length;
+  document.getElementById('hudLayers').textContent = `${S.layers.length} layer${S.layers.length!==1?'s':''}`;
+}
+
+function buildControls() {
+  const l = S.layers.find(l=>l.id===S.activeId);
+  const nosel = document.getElementById('nosel');
+  const ctrl = document.getElementById('layerCtrl');
+  if(!l){ nosel.style.display='block'; ctrl.style.display='none'; ctrl.innerHTML=''; return; }
+  nosel.style.display='none';
+  ctrl.style.display='block';
+  ctrl.innerHTML='';
+
+  // SHAPE TYPE GRID
+  const stl = makePlabel('Shape');
+  ctrl.appendChild(stl);
+  const sg = document.createElement('div');
+  sg.className = 'stype-grid';
+  Object.entries(SHAPE_DEFS).forEach(([key,def])=>{
+    const b = document.createElement('button');
+    b.className = 'stbtn'+(l.shapeType===key?' active':'');
+    b.textContent = def.label;
+    b.onclick = ()=>{l.shapeType=key;render();buildControls();};
+    sg.appendChild(b);
+  });
+  ctrl.appendChild(sg);
+
+  // If reticula — pattern type mini
+  if (l.kind==='reticula') {
+    ctrl.appendChild(makePlabel('Pattern'));
+    const pg = document.createElement('div');
+    pg.className = 'stype-grid';
+    Object.entries(PATTERNS).forEach(([key,def])=>{
+      const b = document.createElement('button');
+      const pat = l.pat||{};
+      b.className = 'stbtn'+(pat.type===key?' active':'');
+      b.textContent = def.label;
+      b.onclick = ()=>{
+        if(!l.pat) l.pat={};
+        l.pat.type=key;
+        render(); buildControls();
+      };
+      pg.appendChild(b);
+    });
+    ctrl.appendChild(pg);
+  }
+
+  // COLORS
+  ctrl.appendChild(makeColorStrip(l));
+
+  // POSITION + SIZE
+  const pg = document.createElement('div');
+  pg.className = 'cgroup';
+  [
+    {k:'x',label:'Pos X',min:0.02,max:0.98,step:0.01,fmt:v=>Math.round(v*100)+'%'},
+    {k:'y',label:'Pos Y',min:0.02,max:0.98,step:0.01,fmt:v=>Math.round(v*100)+'%'},
+    {k:'rx',label:'Width',min:10,max:320,step:1,fmt:v=>Math.round(v)},
+    {k:'ry',label:'Height',min:10,max:320,step:1,fmt:v=>Math.round(v)},
+    {k:'rotation',label:'Rotate',min:0,max:360,step:1,fmt:v=>v+'°'},
+    {k:'roundness',label:'Round',min:0,max:100,step:1,fmt:v=>v},
+    {k:'opacity',label:'Opacity',min:0.05,max:1,step:0.01,fmt:v=>Math.round(v*100)},
+  ].forEach(def=>{
+    pg.appendChild(makeSlider(def,l));
+  });
+  ctrl.appendChild(pg);
+
+  // RETICULA SPECIFIC PATTERN PARAMS
+  if (l.kind==='reticula' && l.pat) {
+    const rg = document.createElement('div');
+    rg.className = 'cgroup';
+    const pat = l.pat;
+    [
+      {k:'density',label:'Spacing',min:2,max:60,step:0.5,fmt:v=>Math.round(v)+'px', obj:pat},
+      {k:'size',label:'Size',min:5,max:95,step:1,fmt:v=>v+'%', obj:pat},
+      {k:'angle',label:'Angle',min:0,max:180,step:1,fmt:v=>v+'°', obj:pat},
+      {k:'offset',label:'Offset',min:0,max:100,step:1,fmt:v=>v+'%', obj:pat},
+      {k:'jitter',label:'Jitter',min:0,max:50,step:1,fmt:v=>v, obj:pat},
+    ].forEach(def => rg.appendChild(makeSliderObj(def)));
+    ctrl.appendChild(rg);
+
+    // Gradient dir
+    const gw = document.createElement('div');
+    gw.style.cssText = 'padding:8px 12px;border-bottom:1px solid var(--border)';
+    const glabel = document.createElement('div');
+    glabel.style.cssText = 'font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px';
+    glabel.textContent = 'Gradient';
+    const gsel = document.createElement('select');
+    gsel.className = 'cselect';
+    ['none','horizontal','vertical','radial','diagonal'].forEach(d=>{
+      const o=document.createElement('option');
+      o.value=d;o.textContent=d;
+      if(pat.gradDir===d)o.selected=true;
+      gsel.appendChild(o);
+    });
+    gsel.onchange=()=>{pat.gradDir=gsel.value;render();};
+    gw.append(glabel,gsel);
+    ctrl.appendChild(gw);
+
+    const gg = document.createElement('div');
+    gg.className='cgroup';
+    [
+      {k:'gradMin',label:'Grad Min',min:0,max:80,step:1,fmt:v=>v+'%',obj:pat},
+      {k:'gradMax',label:'Grad Max',min:20,max:100,step:1,fmt:v=>v+'%',obj:pat},
+    ].forEach(def=>gg.appendChild(makeSliderObj(def)));
+    ctrl.appendChild(gg);
+  }
+
+  // BLEND
+  ctrl.appendChild(makePlabel('Blend'));
+  const bw = document.createElement('div');
+  bw.style.cssText='padding:7px 12px;border-bottom:1px solid var(--border)';
+  const bs = document.createElement('select');
+  bs.className='cselect';
+  ['normal','multiply','screen','overlay','difference','exclusion'].forEach(b=>{
+    const o=document.createElement('option');
+    o.value=b;o.textContent=b;
+    if(l.blend===b)o.selected=true;
+    bs.appendChild(o);
+  });
+  bs.onchange=()=>{l.blend=bs.value;render();};
+  bw.appendChild(bs);
+  ctrl.appendChild(bw);
+}
+
+function makePlabel(text) {
+  const d = document.createElement('div');
+  d.className='plabel'; d.style.paddingTop='10px'; d.textContent=text;
+  return d;
+}
+
+function makeColorStrip(l) {
+  const d=document.createElement('div');
+  d.className='colorstrip';
+  COLORS.forEach(c=>{
+    const sw=document.createElement('div');
+    sw.className='swatch'+(l.color===c?' on':'');
+    sw.style.background=c;
+    if(c==='#f0f0f0'||c==='#c8c8c8')sw.style.border='1px solid #333';
+    sw.onclick=()=>{l.color=c;render();buildControls();};
+    d.appendChild(sw);
+  });
+  return d;
+}
+
+function makeSlider(def, l) {
+  const row=document.createElement('div'); row.className='crow';
+  const n=document.createElement('div'); n.className='cname'; n.textContent=def.label||def.k;
+  const w=document.createElement('div'); w.className='slwrap';
+  const inp=document.createElement('input'); inp.type='range';
+  inp.min=def.min; inp.max=def.max; inp.step=def.step||1;
+  inp.value=l[def.k]||0;
+  const v=document.createElement('div'); v.className='cval';
+  v.textContent=def.fmt?def.fmt(l[def.k]):Math.round(l[def.k]);
+  inp.oninput=()=>{l[def.k]=parseFloat(inp.value);v.textContent=def.fmt?def.fmt(l[def.k]):Math.round(l[def.k]);render();};
+  w.appendChild(inp); row.append(n,w,v); return row;
+}
+
+function makeSliderObj(def) {
+  const {obj} = def;
+  const row=document.createElement('div'); row.className='crow';
+  const n=document.createElement('div'); n.className='cname'; n.textContent=def.label;
+  const w=document.createElement('div'); w.className='slwrap';
+  const inp=document.createElement('input'); inp.type='range';
+  inp.min=def.min; inp.max=def.max; inp.step=def.step||1;
+  inp.value=obj[def.k]!=null?obj[def.k]:0;
+  const v=document.createElement('div'); v.className='cval';
+  v.textContent=def.fmt?def.fmt(obj[def.k]):Math.round(obj[def.k]);
+  inp.oninput=()=>{obj[def.k]=parseFloat(inp.value);v.textContent=def.fmt?def.fmt(obj[def.k]):Math.round(obj[def.k]);render();};
+  w.appendChild(inp); row.append(n,w,v); return row;
+}
+
+function updateStatus() {
+  const l=S.layers.find(l=>l.id===S.activeId);
+  document.getElementById('stActive').textContent=l?l.name:'—';
+  document.getElementById('stPat').textContent=S.pat.type;
+}
+
+// ══════════════════════════════════════════════
+// GLOBAL PATTERN TAB
+// ══════════════════════════════════════════════
+function setPatGlobal(key, val) {
+  S.pat[key] = val;
+  // also update active reticula
+  const l = S.layers.find(l=>l.id===S.activeId&&l.kind==='reticula');
+  if (l) { if(!l.pat)l.pat={}; l.pat[key]=val; }
+  document.getElementById('stPat').textContent = S.pat.type;
+  render();
+}
+
+// ══════════════════════════════════════════════
+// GLOBAL CONTROLS
+// ══════════════════════════════════════════════
+function setZoom(v) {
+  S.zoom=v/100;
+  cvs.style.transform=`scale(${S.zoom})`;
+  document.getElementById('hudZoom').textContent=v+'%';
+}
+function toggleGrid() {
+  S.showGrid=!S.showGrid;
+  document.getElementById('cgrid').style.display=S.showGrid?'block':'none';
+}
+function setBg(color,el) {
+  S.bg=color;
+  document.querySelectorAll('#bgstrip .swatch').forEach(s=>s.classList.remove('on'));
+  if(el)el.classList.add('on');
+  render();
+}
+function cycleBg() {
+  const bgs=['#FFF5F2','#F5BABB','#568F87','#064232','#FFFFFF','#000000','transparent'];
+  S.bg=bgs[(bgs.indexOf(S.bg)+1)%bgs.length];
+  render();
+}
+
+function clearAll() {
+  saveHistory();
+  S.layers=[]; S.activeId=null;
+  rebuildUI(); render();
+  notify('Canvas cleared');
+}
+function resetAll() {
+  S.layers.forEach(l=>{
+    l.rotation=0; l.roundness=0;
+    if(l.pat){l.pat.jitter=0;l.pat.gradDir='none';l.pat.angle=0;}
+  });
+  render(); buildControls();
+  notify('Reset');
+}
+function shuffle() {
+  saveHistory();
+  S.layers.forEach(l=>{
+    l.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+    l.seed=Math.random()*100;
+    l.x=0.1+Math.random()*0.8;
+    l.y=0.1+Math.random()*0.8;
+    if(l.pat){
+      l.pat.angle=Math.random()*90;
+      l.pat.density=6+Math.random()*24;
+      l.pat.type=Object.keys(PATTERNS)[Math.floor(Math.random()*Object.keys(PATTERNS).length)];
+    }
+  });
+  buildControls(); render();
+  notify('Shuffled');
+}
+
+// ══════════════════════════════════════════════
+// PRESETS
+// ══════════════════════════════════════════════
+const PRESETS = {
+  manga: {
+    bg:'#f0f0f0',
+    apply(layers) {
+      const colors = ['#0c0c0c','#e84000','#1f7a1f','#c8b400'];
+      layers.forEach((l,i)=>{
+        l.color=colors[i%colors.length];
+        if(l.pat){l.pat.type='dot';l.pat.density=8;l.pat.size=40;l.pat.angle=0;l.pat.gradDir='none';l.pat.jitter=0;}
+      });
+    }
+  },
+  editorial: {
+    bg:'#f5f0e8',
+    apply(layers) {
+      const colors=['#0c0c0c','#e84000','#c8c8c8'];
+      layers.forEach((l,i)=>{
+        l.color=colors[i%colors.length];
+        if(l.pat){l.pat.type='hachure';l.pat.density=10;l.pat.size=30;l.pat.angle=45;}
+      });
+    }
+  },
+  groovy: {
+    bg:'#c8b400',
+    apply(layers){
+      const colors=['#e84000','#0c0c0c','#f0f0f0'];
+      layers.forEach((l,i)=>{l.color=colors[i%colors.length];if(l.pat){l.pat.type='concentric';l.pat.density=14;}});
+    }
+  },
+  minimal: {
+    bg:'#f0f0f0',
+    apply(layers){
+      const colors=['#0c0c0c','#c8c8c8'];
+      layers.forEach((l,i)=>{l.color=colors[i%colors.length];if(l.pat){l.pat.type='line';l.pat.density=6;l.pat.size=20;l.pat.angle=0;}});
+    }
+  },
+  screen: {
+    bg:'#0c0c0c',
+    apply(layers){
+      const colors=['#00b5b5','#e84000','#c8b400','#f0f0f0'];
+      layers.forEach((l,i)=>{l.color=colors[i%colors.length];if(l.pat){l.pat.type='graddot';l.pat.gradDir='radial';l.pat.density=10;l.pat.gradMin=3;l.pat.gradMax=90;}});
+    }
+  },
+};
+
+function applyPreset(name, btn) {
+  const p = PRESETS[name]; if(!p) return;
+  saveHistory();
+  S.bg = p.bg;
+  p.apply(S.layers);
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  buildControls(); buildPatternGrid(); render();
+  notify(`Preset: ${name}`);
+}
+
+// ══════════════════════════════════════════════
+// LOAD REFERENCE COMPOSITION
+// ══════════════════════════════════════════════
+function loadReference() {
+  saveHistory();
+  S.bg = '#FFF5F2';
+  S.layers = [
+    // Teal wave at bottom
+    {id:S.nextId++,kind:'shape',visible:true,seed:4.2,name:'Teal Wave',
+     shapeType:'wave',x:0.65,y:0.78,rx:200,ry:130,rotation:0,roundness:0,
+     opacity:1,color:'#064232',blend:'normal',pat:null},
+    // Big pink/teal circle with hachure
+    {id:S.nextId++,kind:'reticula',visible:true,seed:1.5,name:'Teal Hachure',
+     shapeType:'circle',x:0.27,y:0.42,rx:130,ry:130,rotation:0,roundness:0,
+     opacity:1,color:'#568F87',blend:'normal',
+     pat:{type:'hachure',density:6,size:28,angle:45,offset:50,jitter:0,gradDir:'none',gradMin:5,gradMax:85}},
+    // Dark form
+    {id:S.nextId++,kind:'shape',visible:true,seed:7.1,name:'Dark Form',
+     shapeType:'wave',x:0.52,y:0.3,rx:145,ry:85,rotation:15,roundness:0,
+     opacity:1,color:'#064232',blend:'normal',pat:null},
+    // White circle top right
+    {id:S.nextId++,kind:'shape',visible:true,seed:2.2,name:'White Circle',
+     shapeType:'circle',x:0.78,y:0.12,rx:70,ry:70,rotation:0,roundness:0,
+     opacity:1,color:'#FFFFFF',blend:'normal',pat:null},
+    // Dot reticula over dark shape
+    {id:S.nextId++,kind:'reticula',visible:true,seed:3.3,name:'Dark Dots',
+     shapeType:'wave',x:0.65,y:0.22,rx:120,ry:70,rotation:10,roundness:0,
+     opacity:1,color:'#000000',blend:'multiply',
+     pat:{type:'dot',density:9,size:42,angle:0,offset:50,jitter:0,gradDir:'none',gradMin:5,gradMax:85}},
+    // Pink blob bottom center
+    {id:S.nextId++,kind:'shape',visible:true,seed:8.5,name:'Pink Drop',
+     shapeType:'drop',x:0.52,y:0.82,rx:65,ry:50,rotation:0,roundness:0,
+     opacity:1,color:'#F5BABB',blend:'normal',pat:null},
+    // Pink dots on teal
+    {id:S.nextId++,kind:'reticula',visible:true,seed:6.6,name:'Pink Dots',
+     shapeType:'ellipse',x:0.52,y:0.83,rx:55,ry:35,rotation:0,roundness:0,
+     opacity:1,color:'#F5BABB',blend:'normal',
+     pat:{type:'dot',density:7,size:35,angle:0,offset:50,jitter:0,gradDir:'none',gradMin:5,gradMax:85}},
+    // Black small circles bottom right
+    {id:S.nextId++,kind:'shape',visible:true,seed:9.9,name:'Black Dot 1',
+     shapeType:'circle',x:0.77,y:0.77,rx:28,ry:28,rotation:0,roundness:0,
+     opacity:1,color:'#000000',blend:'normal',pat:null},
+    {id:S.nextId++,kind:'shape',visible:true,seed:11.1,name:'Black Dot 2',
+     shapeType:'circle',x:0.84,y:0.81,rx:18,ry:18,rotation:0,roundness:0,
+     opacity:1,color:'#000000',blend:'normal',pat:null},
+    // Teal dots (bottom area)
+    {id:S.nextId++,kind:'reticula',visible:true,seed:5.5,name:'Teal Dots',
+     shapeType:'wave',x:0.6,y:0.85,rx:130,ry:80,rotation:0,roundness:0,
+     opacity:0.9,color:'#568F87',blend:'multiply',
+     pat:{type:'dot',density:8,size:38,angle:0,offset:50,jitter:0,gradDir:'none',gradMin:5,gradMax:85}},
+    // Dark dot halftone top right corner
+    {id:S.nextId++,kind:'reticula',visible:true,seed:0.9,name:'Dark Dots 2',
+     shapeType:'rect',x:0.82,y:0.12,rx:80,ry:60,rotation:0,roundness:0,
+     opacity:0.8,color:'#000000',blend:'normal',
+     pat:{type:'dot',density:9,size:35,angle:0,offset:50,jitter:0,gradDir:'none',gradMin:5,gradMax:85}},
+  ];
+
+  S.activeId = null;
+  rebuildUI(); render();
+  notify('Reference loaded');
+}
+
+// ══════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════
+function toggleExp(e) {
+  e.stopPropagation();
+  document.getElementById('expMenu').classList.toggle('open');
+}
+document.addEventListener('click',()=>document.getElementById('expMenu').classList.remove('open'));
+
+function doExport(format) {
+  document.getElementById('expMenu').classList.remove('open');
+  const ts = new Date().toISOString().slice(0,10);
+  if (format==='svg') { exportSVG(); return; }
+  const link = document.createElement('a');
+  link.download = `reticula-studio-${ts}.${format}`;
+  if (format==='png') {
+    link.href = cvs.toDataURL('image/png');
+  } else {
+    const tmp=document.createElement('canvas');
+    tmp.width=cvs.width; tmp.height=cvs.height;
+    const tc=tmp.getContext('2d');
+    tc.fillStyle='#ffffff'; tc.fillRect(0,0,tmp.width,tmp.height);
+    tc.drawImage(cvs,0,0);
+    link.href=tmp.toDataURL('image/jpeg',0.95);
+  }
+  link.click();
+  notify(`Exported ${format.toUpperCase()}`);
+}
+
+function exportSVG() {
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${cvs.width}" height="${cvs.height}" viewBox="0 0 ${cvs.width} ${cvs.height}">`;
+  svg+=`<rect width="${cvs.width}" height="${cvs.height}" fill="${S.bg==='transparent'?'none':S.bg}"/>`;
+  S.layers.filter(l=>l.visible&&l.kind==='shape').forEach(l=>{
+    const cx=(cvs.width*l.x).toFixed(1),cy=(cvs.height*l.y).toFixed(1);
+    if(l.shapeType==='circle')
+      svg+=`<circle cx="${cx}" cy="${cy}" r="${Math.min(l.rx,l.ry).toFixed(1)}" fill="${l.color}" opacity="${l.opacity}"/>`;
+    else if(l.shapeType==='ellipse')
+      svg+=`<ellipse cx="${cx}" cy="${cy}" rx="${l.rx.toFixed(1)}" ry="${l.ry.toFixed(1)}" fill="${l.color}" opacity="${l.opacity}"/>`;
+    else
+      svg+=`<ellipse cx="${cx}" cy="${cy}" rx="${l.rx.toFixed(1)}" ry="${l.ry.toFixed(1)}" fill="${l.color}" opacity="${l.opacity}"/>`;
+  });
+  svg+='</svg>';
+  const blob=new Blob([svg],{type:'image/svg+xml'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`reticula-studio-${new Date().toISOString().slice(0,10)}.svg`;
+  a.click(); URL.revokeObjectURL(url);
+  notify('Exported SVG');
+}
+
+// ══════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════
+function saveHistory() {
+  S.history.push(JSON.stringify(S.layers));
+  if(S.history.length>20)S.history.shift();
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){
+    e.preventDefault();
+    if(S.history.length){
+      S.layers=JSON.parse(S.history.pop());
+      if(!S.layers.find(l=>l.id===S.activeId))S.activeId=null;
+      rebuildUI();render();notify('Undo');
+    }
+  }
+});
+
+// ══════════════════════════════════════════════
+// TAB
+// ══════════════════════════════════════════════
+function switchTab(id,btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tabpanel').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// DRAG TO MOVE
+// ══════════════════════════════════════════════
+let drag=null;
+cvs.addEventListener('mousedown',e=>{
+  const l=S.layers.find(l=>l.id===S.activeId);
+  if(!l)return;
+  drag={l,sx:e.clientX,sy:e.clientY,lx:l.x,ly:l.y};
+});
+document.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  const sc=S.zoom;
+  const dx=(e.clientX-drag.sx)/(cvs.width*sc);
+  const dy=(e.clientY-drag.sy)/(cvs.height*sc);
+  drag.l.x=Math.max(0.01,Math.min(0.99,drag.lx+dx));
+  drag.l.y=Math.max(0.01,Math.min(0.99,drag.ly+dy));
+  render();buildControls();
+});
+document.addEventListener('mouseup',()=>drag=null);
+
+// ══════════════════════════════════════════════
+// NOTIFY
+// ══════════════════════════════════════════════
+let nt;
+function notify(msg) {
+  const el=document.getElementById('notify');
+  clearTimeout(nt);
+  el.textContent=msg;
+  el.classList.add('show');
+  nt=setTimeout(()=>el.classList.remove('show'),1800);
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+buildPatternGrid();
+loadReference();
+</script>
+</body>
+</html>

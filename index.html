@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retícula Studio — Halftone Pattern Tool</title>
+<meta name="description" content="Generate precise halftone patterns, manga screen tones and editorial compositions. Free web app + Figma plugin.">
+<meta property="og:title" content="Retícula Studio">
+<meta property="og:description" content="Uniform patterns. Geometric masks. Figma-ready vectors.">
+<meta property="og:url" content="https://mariogogh.com/reticula.studio">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+
+/* ── RESET ────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #080808;
+  --panel:   #111;
+  --border:  #1c1c1c;
+  --border2: #2a2a2a;
+  --text:    #c8c8c8;
+  --muted:   #444;
+  --cream:   #FFF5F2;
+  --rose:    #F5BABB;
+  --teal:    #568F87;
+  --forest:  #064232;
+  --accent:  #e84000;
+  --f: 'DM Mono', 'Courier New', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--f);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* grain */
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 9000;
+  pointer-events: none; opacity: .028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── NAV ──────────────────────────────── */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+  height: 46px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+  background: rgba(8,8,8,.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  font-size: 9px; letter-spacing: .2em; text-transform: uppercase;
+  font-weight: 500; color: var(--text); text-decoration: none;
+}
+.nav-logo em { color: var(--accent); font-style: normal; }
+
+.nav-links {
+  display: flex; align-items: center; gap: 24px;
+}
+.nav-links a {
+  font-size: 7px; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none; transition: color .15s;
+}
+.nav-links a:hover { color: var(--text); }
+
+.nav-cta {
+  font-family: var(--f);
+  font-size: 7px; letter-spacing: .18em; text-transform: uppercase;
+  background: var(--accent); color: #fff; border: none;
+  padding: 8px 18px; cursor: pointer; text-decoration: none;
+  transition: background .15s;
+}
+.nav-cta:hover { background: #ff5500; }
+
+/* ── HERO ─────────────────────────────── */
+.hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding-top: 46px;
+}
+
+.hero-l {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 72px 48px 72px 52px;
+  border-right: 1px solid var(--border);
+}
+
+.eyebrow {
+  font-size: 7px; letter-spacing: .38em; text-transform: uppercase;
+  color: var(--teal); margin-bottom: 28px;
+  display: flex; align-items: center; gap: 12px;
+}
+.eyebrow::before {
+  content: ''; display: block;
+  width: 24px; height: 1px; background: var(--teal);
+}
+
+.hero-title {
+  font-size: clamp(52px, 6vw, 92px);
+  font-weight: 300; line-height: .95;
+  letter-spacing: -.03em; color: var(--cream);
+  margin-bottom: 4px;
+}
+.hero-title em { color: var(--accent); font-style: italic; }
+
+.hero-title2 {
+  font-size: clamp(42px, 5vw, 76px);
+  font-weight: 300; line-height: .95;
+  letter-spacing: -.03em; color: var(--teal);
+  margin-bottom: 40px;
+}
+
+.hero-desc {
+  font-size: 10px; line-height: 2; color: var(--muted);
+  letter-spacing: .025em; max-width: 380px; margin-bottom: 44px;
+}
+.hero-desc strong { color: var(--text); font-weight: 400; }
+
+.hero-btns { display: flex; gap: 8px; }
+
+.btn {
+  font-family: var(--f);
+  font-size: 8px; letter-spacing: .18em; text-transform: uppercase;
+  padding: 12px 24px; cursor: pointer; text-decoration: none;
+  transition: all .15s; display: inline-block;
+}
+.btn-solid { background: var(--accent); color: #fff; border: none; }
+.btn-solid:hover { background: #ff5500; }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+.btn-ghost:hover { border-color: var(--text); }
+
+/* ── HERO CANVAS ────────────────────── */
+.hero-r {
+  position: relative; background: var(--panel);
+  overflow: hidden; cursor: crosshair;
+}
+#heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-hint {
+  position: absolute; bottom: 18px; right: 22px;
+  font-size: 7px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--muted); pointer-events: none;
+}
+
+/* ── TICKER ───────────────────────────── */
+.ticker {
+  overflow: hidden; background: var(--forest);
+  border-top: 1px solid rgba(255,255,255,.05);
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.ticker-inner {
+  display: flex; width: max-content;
+  animation: slide 32s linear infinite;
+}
+@keyframes slide { to { transform: translateX(-50%); } }
+.t-item {
+  font-size: 7px; letter-spacing: .3em; text-transform: uppercase;
+  color: rgba(255,255,255,.28); padding: 11px 26px; white-space: nowrap;
+}
+.t-item.accent { color: var(--rose); }
+
+/* ── PATTERNS SECTION ─────────────────── */
+.section { padding: 88px 52px; border-bottom: 1px solid var(--border); }
+
+.s-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 48px;
+}
+.s-title {
+  font-size: clamp(30px, 3.2vw, 50px);
+  font-weight: 300; letter-spacing: -.025em; color: var(--cream);
+}
+.s-title em { color: var(--accent); font-style: normal; }
+.s-note {
+  font-size: 7px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+}
+
+.pat-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.pat-cell {
+  aspect-ratio: 1; overflow: hidden;
+  border: 1px solid var(--border);
+  position: relative; cursor: pointer;
+  transition: border-color .15s;
+}
+.pat-cell:hover { border-color: var(--accent); }
+.pat-cell canvas { display: block; width: 100%; height: 100%; }
+.pat-name {
+  position: absolute; inset: 0;
+  display: flex; align-items: flex-end;
+  background: linear-gradient(transparent 55%, rgba(0,0,0,.75));
+  opacity: 0; transition: opacity .15s; padding: 5px 7px;
+}
+.pat-name span {
+  font-size: 6px; letter-spacing: .1em;
+  text-transform: uppercase; color: #fff;
+}
+.pat-cell:hover .pat-name { opacity: 1; }
+
+/* ── FEATURES ─────────────────────────── */
+.features {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+.feat {
+  padding: 56px 44px;
+  border-right: 1px solid var(--border);
+  transition: background .2s;
+}
+.feat:last-child { border-right: none; }
+.feat:hover { background: rgba(255,255,255,.013); }
+
+.feat-num {
+  font-size: 7px; letter-spacing: .3em;
+  text-transform: uppercase; color: var(--rose); margin-bottom: 24px;
+}
+.feat-preview {
+  width: 64px; height: 64px; border: 1px solid var(--border2);
+  margin-bottom: 24px; overflow: hidden;
+}
+.feat-preview canvas { width: 100%; height: 100%; display: block; }
+.feat-title {
+  font-size: 19px; font-weight: 300;
+  letter-spacing: -.01em; color: var(--cream);
+  margin-bottom: 12px; line-height: 1.15;
+}
+.feat-desc {
+  font-size: 9px; line-height: 1.9;
+  color: var(--muted); letter-spacing: .02em;
+}
+
+/* ── FIGMA BAND ────────────────────────── */
+.figma-band {
+  display: grid; grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+}
+.figma-vis {
+  position: relative; min-height: 400px;
+  background: var(--rose); overflow: hidden;
+}
+#figmaCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.figma-copy {
+  padding: 68px 52px;
+  background: var(--panel); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; justify-content: center;
+}
+.figma-tag {
+  font-size: 7px; letter-spacing: .3em; text-transform: uppercase;
+  color: var(--teal); margin-bottom: 22px;
+  display: flex; align-items: center; gap: 10px;
+}
+.figma-tag::before { content: ''; width: 18px; height: 1px; background: var(--teal); }
+.figma-title {
+  font-size: clamp(26px, 2.8vw, 42px);
+  font-weight: 300; letter-spacing: -.02em;
+  color: var(--cream); margin-bottom: 18px; line-height: 1.08;
+}
+.figma-desc {
+  font-size: 10px; line-height: 1.9;
+  color: var(--muted); letter-spacing: .02em;
+  max-width: 360px; margin-bottom: 32px;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 32px; }
+.tag {
+  font-size: 7px; letter-spacing: .12em; text-transform: uppercase;
+  border: 1px solid var(--border2); color: var(--muted);
+  padding: 4px 10px;
+}
+
+/* ── INSTALL ────────────────────────────── */
+.install-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0; border: 1px solid var(--border);
+  margin-top: 48px;
+}
+.install-card {
+  padding: 48px 44px;
+  border-right: 1px solid var(--border);
+  transition: background .2s;
+}
+.install-card:last-child { border-right: none; }
+.install-card:hover { background: rgba(255,255,255,.012); }
+
+.ic-tag {
+  font-size: 7px; letter-spacing: .28em; text-transform: uppercase;
+  color: var(--rose); margin-bottom: 18px;
+}
+.ic-title {
+  font-size: 22px; font-weight: 300;
+  letter-spacing: -.01em; color: var(--cream);
+  margin-bottom: 12px; line-height: 1.1;
+}
+.ic-desc {
+  font-size: 9px; line-height: 1.85; color: var(--muted);
+  letter-spacing: .02em; margin-bottom: 28px;
+}
+.steps { list-style: none; margin-bottom: 28px; counter-reset: s; }
+.steps li {
+  counter-increment: s;
+  display: flex; align-items: flex-start; gap: 11px;
+  font-size: 9px; line-height: 1.7; color: var(--muted);
+  margin-bottom: 9px; letter-spacing: .02em;
+}
+.steps li::before {
+  content: counter(s);
+  font-size: 7px; min-width: 16px; height: 16px;
+  background: var(--border2); color: var(--text);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+code {
+  font-family: var(--f); font-size: 8px;
+  background: var(--border2); padding: 1px 5px; color: var(--text);
+}
+
+/* ── FOOTER ────────────────────────────── */
+footer {
+  padding: 36px 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-top: 1px solid var(--border);
+}
+.f-logo {
+  font-size: 8px; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+}
+.f-logo em { color: var(--accent); font-style: normal; }
+.f-links { display: flex; gap: 22px; }
+.f-links a {
+  font-size: 7px; letter-spacing: .18em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none; transition: color .15s;
+  opacity: .55;
+}
+.f-links a:hover { color: var(--text); opacity: 1; }
+.f-copy { font-size: 7px; color: var(--muted); opacity: .3; letter-spacing: .1em; }
+
+/* ── RESPONSIVE ─────────────────────────── */
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-r { min-height: 55vw; }
+  .features { grid-template-columns: 1fr; }
+  .feat { border-right: none; border-bottom: 1px solid var(--border); }
+  .figma-band { grid-template-columns: 1fr; }
+  .install-grid { grid-template-columns: 1fr; }
+  .install-card { border-right: none; border-bottom: 1px solid var(--border); }
+  .pat-grid { grid-template-columns: repeat(4, 1fr); }
+  .nav { padding: 0 18px; }
+  .nav-links { display: none; }
+  .hero-l { padding: 56px 22px; }
+  .section { padding: 64px 22px; }
+  footer { flex-direction: column; gap: 18px; text-align: center; }
+}
+
+/* ── REVEAL ─────────────────────────────── */
+.rv {
+  opacity: 0; transform: translateY(18px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+.rv.on { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="./">Retícula<em>.</em>Studio</a>
+  <div class="nav-links">
+    <a href="#patterns">Patterns</a>
+    <a href="#figma">Figma</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/mariogogh/reticula.studio" target="_blank">GitHub ↗</a>
+  </div>
+  <a class="nav-cta" href="./app.html">Open App →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-l">
+    <div class="eyebrow rv">Pattern Design Tool</div>
+    <h1 class="hero-title rv" style="transition-delay:.07s">Uniform<br><em>halftone.</em></h1>
+    <div class="hero-title2 rv" style="transition-delay:.14s">Editorial<br>shapes.</div>
+    <p class="hero-desc rv" style="transition-delay:.21s">
+      Generate precise <strong>manga screen tones</strong>, halftone grids
+      and layered compositions. <strong>14 pattern types</strong>, 8 shape masks,
+      drag-and-drop layers. Export to Figma as live vectors.
+    </p>
+    <div class="hero-btns rv" style="transition-delay:.28s">
+      <a class="btn btn-solid" href="./app.html">Open Web App →</a>
+      <a class="btn btn-ghost" href="#install">Figma Plugin</a>
+    </div>
+  </div>
+
+  <div class="hero-r">
+    <canvas id="heroCanvas"></canvas>
+    <div class="hero-hint">Click to regenerate</div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-inner" id="tickerInner"></div>
+</div>
+
+<!-- PATTERNS -->
+<section class="section" id="patterns">
+  <div class="s-head rv">
+    <h2 class="s-title">All <em>14</em> patterns</h2>
+    <span class="s-note">Uniform · Mathematically precise</span>
+  </div>
+  <div class="pat-grid" id="patGrid"></div>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="feat rv">
+    <div class="feat-num">01 — Patterns</div>
+    <div class="feat-preview"><canvas id="fp1"></canvas></div>
+    <h3 class="feat-title">14 Uniform<br>Pattern Types</h3>
+    <p class="feat-desc">Dot grids, hexagonal arrays, diagonal hachure, concentric rings, radial bursts, gradient halftones. Mathematically precise — zero organic randomness.</p>
+  </div>
+  <div class="feat rv" style="transition-delay:.1s">
+    <div class="feat-num">02 — Shapes</div>
+    <div class="feat-preview"><canvas id="fp2"></canvas></div>
+    <h3 class="feat-title">8 Geometric<br>Shape Masks</h3>
+    <p class="feat-desc">Circle, ellipse, rect, rounded rect, wave blob, crescent, teardrop, arch. Drag to position on canvas. Each pattern clips perfectly to any mask.</p>
+  </div>
+  <div class="feat rv" style="transition-delay:.2s">
+    <div class="feat-num">03 — Figma</div>
+    <div class="feat-preview"><canvas id="fp3"></canvas></div>
+    <h3 class="feat-title">Figma Vector<br>Output</h3>
+    <p class="feat-desc">Every dot, line and shape generates as a real, editable Figma vector node. Select, resize, recolor, export — fully non-destructive.</p>
+  </div>
+</section>
+
+<!-- FIGMA BAND -->
+<section class="figma-band" id="figma">
+  <div class="figma-vis">
+    <canvas id="figmaCanvas"></canvas>
+  </div>
+  <div class="figma-copy">
+    <div class="figma-tag rv">Figma Plugin</div>
+    <h2 class="figma-title rv" style="transition-delay:.07s">Generate<br>directly in<br>your canvas.</h2>
+    <p class="figma-desc rv" style="transition-delay:.14s">Design your composition in the web preview. Hit "Gerar no Figma" — every layer lands as real editable vector nodes, masked and layered exactly as shown.</p>
+    <div class="tags rv" style="transition-delay:.2s">
+      <span class="tag">Dot grids</span>
+      <span class="tag">Hachure lines</span>
+      <span class="tag">Speed lines</span>
+      <span class="tag">Gradient halftone</span>
+      <span class="tag">Shape mask</span>
+      <span class="tag">Blend modes</span>
+      <span class="tag">Drag-to-reorder</span>
+    </div>
+    <a class="btn btn-solid rv" href="#install" style="transition-delay:.27s;width:fit-content">Install Plugin →</a>
+  </div>
+</section>
+
+<!-- INSTALL -->
+<section class="section" id="install">
+  <div class="s-head rv">
+    <h2 class="s-title">Start <em>now</em></h2>
+    <span class="s-note">Free · No account needed</span>
+  </div>
+  <div class="install-grid">
+
+    <div class="install-card rv">
+      <div class="ic-tag">Option 01 — Web App</div>
+      <h3 class="ic-title">Open in<br>browser</h3>
+      <p class="ic-desc">No install. No login. Full pattern engine, layer panel, drag-to-reorder, PNG export.</p>
+      <ol class="steps">
+        <li>Click "Open Web App" above</li>
+        <li>Design your composition</li>
+        <li>Export PNG or connect the Figma plugin</li>
+      </ol>
+      <a class="btn btn-solid" href="./app.html">Open App →</a>
+    </div>
+
+    <div class="install-card rv" style="transition-delay:.12s">
+      <div class="ic-tag">Option 02 — Figma Plugin</div>
+      <h3 class="ic-title">Install in<br>Figma Desktop</h3>
+      <p class="ic-desc">Generates editable vector nodes — every dot, line and masked shape directly in your Figma canvas.</p>
+      <ol class="steps">
+        <li>Clone or download this repository from GitHub</li>
+        <li>In Figma Desktop: <code>Plugins → Development → Import plugin from manifest…</code></li>
+        <li>Navigate to <code>figma-plugin/manifest.json</code></li>
+        <li>Run via <code>Plugins → Development → Retícula Studio</code></li>
+      </ol>
+      <a class="btn btn-ghost" href="https://github.com/mariogogh/reticula.studio" target="_blank">View on GitHub →</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a class="f-logo" href="./">Retícula<em>.</em>Studio</a>
+  <div class="f-links">
+    <a href="./app.html">Web App</a>
+    <a href="#install">Figma Plugin</a>
+    <a href="https://github.com/mariogogh/reticula.studio" target="_blank">GitHub</a>
+    <a href="https://mariogogh.com" target="_blank">mariogogh.com</a>
+  </div>
+  <div class="f-copy">MIT License · 2025</div>
+</footer>
+
+<!-- ════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════ -->
+<script>
+// ── palette ──
+var CR = '#FFF5F2', RO = '#F5BABB', TL = '#568F87', FO = '#064232', BK = '#000';
+
+// ── pattern fns ──
+function dots(c,W,H,sp,sz,fg){
+  c.fillStyle=fg;
+  var r=sp*(sz/100)*.48,ex=sp*2;
+  for(var row=-ex;row<H+ex;row+=sp){
+    var ro=(Math.round(row/sp)%2!==0)?sp*.5:0;
+    for(var col=-ex;col<W+ex;col+=sp){
+      c.beginPath();c.arc(col+ro,row,r,0,Math.PI*2);c.fill();
+    }
+  }
+}
+function hachure(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.5);
+  for(var i=-(W+H);i<(W+H)*2;i+=sp){
+    c.beginPath();c.moveTo(i,-sp);c.lineTo(i+H+sp,H+sp);c.stroke();
+  }
+}
+function lines(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.5);
+  for(var y=-sp;y<H+sp*2;y+=sp){
+    c.beginPath();c.moveTo(-sp,y);c.lineTo(W+sp,y);c.stroke();
+  }
+}
+function concentric(c,W,H,sp,sz,fg,ox){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.4);
+  var mR=Math.sqrt(W*W+H*H);
+  for(var r=sp;r<mR+sp;r+=sp){
+    c.beginPath();c.arc(W*(ox||.5),H*.5,r,0,Math.PI*2);c.stroke();
+  }
+}
+function cross(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.45);
+  for(var y=-sp;y<H+sp*2;y+=sp){c.beginPath();c.moveTo(-sp,y);c.lineTo(W+sp,y);c.stroke();}
+  for(var x=-sp;x<W+sp*2;x+=sp){c.beginPath();c.moveTo(x,-sp);c.lineTo(x,H+sp);c.stroke();}
+}
+function diamonds(c,W,H,sp,sz,fg){
+  c.fillStyle=fg;
+  var r=sp*(sz/100)*.48,ex=sp*2;
+  for(var row=-ex;row<H+ex;row+=sp){
+    var ro=(Math.round(row/sp)%2!==0)?sp*.5:0;
+    for(var col=-ex;col<W+ex;col+=sp){
+      c.beginPath();c.moveTo(col+ro,row-r);c.lineTo(col+ro+r,row);c.lineTo(col+ro,row+r);c.lineTo(col+ro-r,row);c.closePath();c.fill();
+    }
+  }
+}
+function radial(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.35);
+  var mR=Math.sqrt(W*W+H*H),steps=Math.round(180/(sp*.35));
+  for(var i=0;i<steps;i++){
+    var a=(i/steps)*Math.PI*2;
+    c.beginPath();c.moveTo(W*.5,H*.5);c.lineTo(W*.5+Math.cos(a)*mR,H*.5+Math.sin(a)*mR);c.stroke();
+  }
+}
+function zigzag(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.45);
+  var amp=sp*.4,sw=sp*.5;
+  for(var y=-sp;y<H+sp*2;y+=sp){
+    c.beginPath();var px=-sp,py=y-amp,s=0;c.moveTo(px,py);
+    while(px<W+sp){var nx=px+sw,ny=y+(s%2===0?amp:-amp);c.lineTo(nx,ny);px=nx;py=ny;s++;}
+    c.stroke();
+  }
+}
+function graddot(c,W,H,sp,sz,fg){
+  c.fillStyle=fg;var ex=sp*2;
+  for(var row=-ex;row<H+ex;row+=sp){
+    var ro=(Math.round(row/sp)%2!==0)?sp*.5:0;
+    for(var col=-ex;col<W+ex;col+=sp){
+      var t=Math.max(0,Math.min(1,(col+ro)/W));
+      var r=sp*(.04+t*.82)*.5;if(r<.25)continue;
+      c.beginPath();c.arc(col+ro,row,r,0,Math.PI*2);c.fill();
+    }
+  }
+}
+function brick(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;c.lineWidth=Math.max(.4,sp*(sz/100)*.4);var bw=sp*1.8;
+  for(var y=-sp;y<H+sp*2;y+=sp){
+    var xo=(Math.round(y/sp)%2===0)?0:bw*.5;
+    c.beginPath();c.moveTo(-sp,y);c.lineTo(W+sp,y);c.stroke();
+    for(var x=-sp+xo;x<W+sp*2;x+=bw){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+sp);c.stroke();}
+  }
+}
+function gradline(c,W,H,sp,sz,fg){
+  c.strokeStyle=fg;
+  for(var y=-sp;y<H+sp*2;y+=sp){
+    var t=Math.max(0,Math.min(1,y/H));
+    c.lineWidth=Math.max(.3,sp*(.04+t*.86));
+    c.beginPath();c.moveTo(-sp,y);c.lineTo(W+sp,y);c.stroke();
+  }
+}
+function squares(c,W,H,sp,sz,fg){
+  c.fillStyle=fg;
+  var r=sp*(sz/100)*.48,ex=sp*2;
+  for(var row=-ex;row<H+ex;row+=sp){
+    var ro=(Math.round(row/sp)%2!==0)?sp*.5:0;
+    for(var col=-ex;col<W+ex;col+=sp){c.fillRect(col+ro-r,row-r,r*2,r*2);}
+  }
+}
+function ellipses(c,W,H,sp,sz,fg){
+  c.fillStyle=fg;
+  var r=sp*(sz/100)*.48,ex=sp*2;
+  for(var row=-ex;row<H+ex;row+=sp){
+    var ro=(Math.round(row/sp)%2!==0)?sp*.5:0;
+    for(var col=-ex;col<W+ex;col+=sp){
+      c.beginPath();c.ellipse(col+ro,row,r,r*.55,0,0,Math.PI*2);c.fill();
+    }
+  }
+}
+
+// ── pat defs for grid ──
+var PATS = [
+  {l:'Dot',     fn:dots,       sp:13,sz:45,fg:FO,bg:CR},
+  {l:'Hex',     fn:dots,       sp:10,sz:45,fg:TL,bg:CR},
+  {l:'Hachure', fn:hachure,    sp:9, sz:35,fg:FO,bg:RO},
+  {l:'Line',    fn:lines,      sp:8, sz:30,fg:FO,bg:CR},
+  {l:'Cross',   fn:cross,      sp:11,sz:28,fg:TL,bg:CR},
+  {l:'Diamond', fn:diamonds,   sp:12,sz:45,fg:FO,bg:CR},
+  {l:'Speed',   fn:concentric, sp:13,sz:32,fg:FO,bg:CR},
+  {l:'Radial',  fn:radial,     sp:13,sz:30,fg:FO,bg:RO},
+  {l:'Zigzag',  fn:zigzag,     sp:11,sz:38,fg:FO,bg:CR},
+  {l:'Grad·Dot',fn:graddot,    sp:11,sz:60,fg:FO,bg:CR},
+  {l:'Brick',   fn:brick,      sp:12,sz:28,fg:FO,bg:CR},
+  {l:'G·Line',  fn:gradline,   sp:9, sz:60,fg:FO,bg:CR},
+  {l:'Square',  fn:squares,    sp:12,sz:45,fg:TL,bg:CR},
+  {l:'Ellipse', fn:ellipses,   sp:12,sz:45,fg:FO,bg:CR},
+];
+
+// ── hero canvas ──
+var hcvs = document.getElementById('heroCanvas');
+var hctx = hcvs.getContext('2d');
+
+function renderHero(){
+  var W=hcvs.width=hcvs.offsetWidth, H=hcvs.height=hcvs.offsetHeight;
+  if(!W||!H) return;
+
+  hctx.fillStyle=FO; hctx.fillRect(0,0,W,H);
+
+  // layer compositing
+  var layers = [
+    {shape:'wave',cx:.62*W,cy:.74*H,rx:.28*W,ry:.19*H,seed:4.2,pat:hachure,sp:9, sz:32,fg:TL,  alpha:.85},
+    {shape:'circle',cx:.27*W,cy:.4*H,r:.21*W,                   pat:dots,   sp:11,sz:43,fg:RO,  alpha:.9},
+    {shape:'wave',cx:.5*W, cy:.25*H,rx:.23*W,ry:.13*H,seed:7.1, pat:lines,  sp:8, sz:22,fg:CR,  alpha:.58},
+    {shape:'circle',cx:.75*W,cy:.11*H,r:.09*W,                  pat:null,   fg:'#fff',           alpha:.88},
+    {shape:'circle',cx:.52*W,cy:.82*H,r:.1*W,                   pat:dots,   sp:7, sz:38,fg:RO,  alpha:.9},
+    {shape:'circle',cx:.37*W,cy:.59*H,r:.14*W,                  pat:concentric,sp:14,sz:28,fg:CR,alpha:.13,blend:'screen'},
+  ];
+
+  layers.forEach(function(l){
+    hctx.save();
+    hctx.globalAlpha = l.alpha||1;
+    hctx.globalCompositeOperation = l.blend||'normal';
+    hctx.beginPath();
+    if(l.shape==='circle'){
+      hctx.arc(l.cx,l.cy,l.r,0,Math.PI*2);
+    } else {
+      for(var i=0;i<=64;i++){
+        var a=(i/64)*Math.PI*2;
+        var w=1+Math.sin(a*3+l.seed)*.18+Math.cos(a*2-l.seed)*.08;
+        var px=l.cx+Math.cos(a)*l.rx*w, py=l.cy+Math.sin(a)*l.ry*w;
+        i===0?hctx.moveTo(px,py):hctx.lineTo(px,py);
+      }
+      hctx.closePath();
+    }
+    hctx.clip();
+    if(l.pat){
+      hctx.fillStyle=FO; hctx.fillRect(0,0,W,H);
+      hctx.fillStyle=l.fg; hctx.strokeStyle=l.fg;
+      l.pat(hctx,W,H,l.sp,l.sz,l.fg);
+    } else {
+      hctx.fillStyle=l.fg; hctx.fill();
+    }
+    hctx.restore();
+  });
+
+  // accent dots
+  [[.79*W,.79*H,20],[.85*W,.84*H,12]].forEach(function(d){
+    hctx.beginPath();hctx.arc(d[0],d[1],d[2],0,Math.PI*2);
+    hctx.fillStyle=BK; hctx.fill();
+  });
+}
+
+document.getElementById('heroCanvas').addEventListener('click', renderHero);
+window.addEventListener('resize', renderHero);
+setTimeout(renderHero, 40);
+
+// ── ticker ──
+var words = ['Dot Grid','Hex Array','Hachure','Line','Cross Hatch','Diamond','Speed Lines','Radial','Zigzag','Grad·Dot','Brick','Grad·Line','Square','Ellipse','Manga Tones','Editorial','Screen Print','14 Patterns','8 Shapes','Figma Vectors'];
+var th = '';
+for(var ti=0;ti<2;ti++){
+  words.forEach(function(w,i){
+    th += '<span class="t-item'+(i%5===0?' accent':'')+'">'+w+'</span>';
+  });
+}
+document.getElementById('tickerInner').innerHTML = th;
+
+// ── pattern grid ──
+var pg = document.getElementById('patGrid');
+PATS.forEach(function(p){
+  var cell = document.createElement('div');
+  cell.className = 'pat-cell';
+  var cv = document.createElement('canvas');
+  cv.width = cv.height = 120;
+  var cx = cv.getContext('2d');
+  cx.fillStyle = p.bg; cx.fillRect(0,0,120,120);
+  cx.fillStyle = p.fg; cx.strokeStyle = p.fg;
+  p.fn(cx,120,120,p.sp,p.sz,p.fg);
+  var nm = document.createElement('div'); nm.className='pat-name';
+  nm.innerHTML='<span>'+p.l+'</span>';
+  cell.append(cv,nm); pg.appendChild(cell);
+});
+
+// ── feature previews ──
+function fp(id,fn,sp,sz,fg,bg){
+  var c=document.getElementById(id);c.width=c.height=64;
+  var x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,64,64);
+  x.fillStyle=fg;x.strokeStyle=fg;fn(x,64,64,sp,sz,fg);
+}
+fp('fp1',dots,      9,45,FO,CR);
+fp('fp2',hachure,   8,35,FO,RO);
+fp('fp3',concentric,10,28,CR,FO);
+
+// ── figma canvas ──
+var fcvs=document.getElementById('figmaCanvas');
+var fctx=fcvs.getContext('2d');
+function renderFigma(){
+  var W=fcvs.width=fcvs.offsetWidth||500, H=fcvs.height=fcvs.offsetHeight||420;
+  fctx.fillStyle=RO; fctx.fillRect(0,0,W,H);
+  [
+    {cx:.5*W, cy:.5*H, r:.38*W, pat:dots,       sp:16,sz:45,fg:FO},
+    {cx:.22*W,cy:.3*H, r:.18*W, pat:hachure,    sp:9, sz:30,fg:FO},
+    {cx:.72*W,cy:.68*H,r:.13*W, pat:null,                   fg:'#fff'},
+    {cx:.65*W,cy:.18*H,r:.09*W, pat:concentric, sp:8, sz:26,fg:FO},
+  ].forEach(function(l){
+    fctx.save();
+    fctx.beginPath();fctx.arc(l.cx,l.cy,l.r,0,Math.PI*2);fctx.clip();
+    if(l.pat){
+      fctx.fillStyle=RO;fctx.fillRect(0,0,W,H);
+      fctx.fillStyle=l.fg;fctx.strokeStyle=l.fg;
+      l.pat(fctx,W,H,l.sp,l.sz,l.fg);
+    } else { fctx.fillStyle=l.fg;fctx.fill(); }
+    fctx.restore();
+  });
+}
+window.addEventListener('resize', renderFigma);
+setTimeout(renderFigma, 80);
+
+// ── scroll reveal ──
+function reveal(){
+  document.querySelectorAll('.rv').forEach(function(el){
+    if(el.getBoundingClientRect().top < window.innerHeight*.93)
+      el.classList.add('on');
+  });
+}
+window.addEventListener('scroll', reveal, {passive:true});
+reveal();
+</script>
+</body>
+</html>
